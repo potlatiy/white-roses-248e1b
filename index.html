@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Botanical Point-Lines Studio</title>
+<!-- Lobster (SIL OFL) for the Kira scene: a script face with Cyrillic -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lobster&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -1368,7 +1372,7 @@ function addWhiteRose(center, axis, L, opts = {}) {
       let n = fr.dir(norm([Math.cos(th), Math.sin(th), 0.35 + zf * 0.6]));
       if (n[2] < 0) n = n.map(x => -x);
       let c = mix3(WROSE.heart, WROSE.cream, q * 0.6 + 0.4 * zf);
-      c = mix3(c, WROSE.rim, smooth(0.85, 1, zf) * 0.6);
+      c = mix3(c, WROSE.rim, smooth(0.85, 1, zf) * 0.3);
       c = mix3(c, WROSE.shadow, (1 - zf) * 0.12);
       c = mix3(c, WROSE.vein, Math.pow(0.5 + 0.5 * Math.cos(s * 40 + zf * 2), 12) * 0.12);
       const W = fr.pt(pt(s, zf));
@@ -1376,8 +1380,8 @@ function addWhiteRose(center, axis, L, opts = {}) {
       if (i % 60 === 0) surfSamples.push(W);
     }
     const fs = rand();
-    for (let g = 0; g < 28; g++) line(pt(g / 28, 1), pt((g + 1) / 28, 1), WROSE.coreLine, 1.2, fs);
-    for (let g = 0; g < 8; g++) line(pt(1, g / 8), pt(1, (g + 1) / 8), WROSE.coreLine, 1.6, fs);
+    for (let g = 0; g < 28; g++) line(pt(g / 28, 1), pt((g + 1) / 28, 1), WROSE.coreLine, 1.7, fs);
+    for (let g = 0; g < 8; g++) line(pt(1, g / 8), pt(1, (g + 1) / 8), WROSE.coreLine, 1.9, fs);
   }
 
   // 3. Outer petals: cupped inner ring -> open middle ring -> reflexed guard petals
@@ -1413,29 +1417,29 @@ function addWhiteRose(center, axis, L, opts = {}) {
       const vein = Math.pow(0.5 + 0.5 * Math.cos(v * 15 + Math.sin(u * 3 + o.ph) * 1.2), 14) * smooth(0.1, 0.7, u);
       c = mix3(c, WROSE.vein, vein * 0.2);
       const rimM = Math.max(smooth(0.84, 1, u), smooth(0.82, 1, av) * 0.8);
-      c = mix3(c, WROSE.rim, rimM * 0.85);
+      c = mix3(c, WROSE.rim, rimM * 0.45);
       const diff = shadeOf(n);
       c = mix3(c, WROSE.shadow, (1 - diff) * 0.4);
-      let sh = (0.55 + 0.52 * diff) * (0.62 + 0.38 * smooth(0, 0.35, u)) * (0.9 + 0.16 * rand());
-      if (rimM > 0.5) sh *= 1.04 + 0.1 * rand();                // thin margins glow a little
+      // matte: soft diffuse light only, no glowing rims or sparkling points
+      const sh = (0.6 + 0.42 * diff) * (0.62 + 0.38 * smooth(0, 0.35, u)) * (0.95 + 0.08 * rand());
       const W = fr.pt(P);
       emit(W, c, sh);
       if (i % 45 === 0) surfSamples.push(W);
     }
     // crisp petal outline
-    const ec = mix3(WROSE.edgeLine, WROSE.shadow, rnd(0, 0.25)), fs = rand();
+    const ec = mix3(WROSE.edgeLine, WROSE.shadow, rnd(0.35, 0.55)), fs = rand();
     for (const side of [-1, 1]) for (let g = 0; g < 20; g++) {
       const u0 = 0.06 + (0.94 * g) / 20, u1 = 0.06 + (0.94 * (g + 1)) / 20;
-      line(PN(u0, side * 0.99)[0], PN(u1, side * 0.99)[0], ec, 0.8, fs);
+      line(PN(u0, side * 0.99)[0], PN(u1, side * 0.99)[0], ec, 1.5, fs);
     }
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 3; i++) {
       const u = 0.6 + 0.4 * rand(), side = rand() < 0.5 ? -1 : 1;
       const P = S.pos(u, side), Q = S.pos(Math.min(1.02, u + 0.03), side * 1.15);
       let d = norm([Q[0] - P[0], Q[1] - P[1], Q[2] - P[2]]);
       d = norm([d[0] + rnd(-0.4, 0.4), d[1] + rnd(-0.4, 0.4), d[2] + rnd(-0.4, 0.4)]);
       const V = fr.dir(d).map(x => x * pL * rnd(0.02, 0.05)), seed = rand();
-      put(HAIR, fr.pt(P), [0.96, 0.97, 0.94], V, seed, 0);
-      put(HAIR, fr.pt(P), [1.0, 1.0, 1.0], V, seed, 1);
+      put(HAIR, fr.pt(P), [0.8, 0.8, 0.76], V, seed, 0);
+      put(HAIR, fr.pt(P), [0.9, 0.9, 0.86], V, seed, 1);
     }
   }
 }
@@ -1625,16 +1629,94 @@ function buildWhiteRoseScene() {
 }
 
 // ============================================================================
-// 8d. "KIRA / I LOVE YOU": PUFFY POINT-CLOUD SCRIPT LETTERING
-//     The words are drawn in a script font on an offscreen canvas, a chamfer
-//     distance transform finds each stroke's centre line, and the strokes are
-//     inflated into rounded 3D letters made of points. Edge cilia, gossamer
-//     threads, rising hearts and a heart-shaped light chase are added; all the
-//     motion (write-on, heartbeat, wave, shockwave, sparkle, tap-to-burst) is
-//     done in the vertex shader's uMode = 1 path.
+// 8d. "КИРА / Я ТЕБЯ ЛЮБЛЮ": A SCENE BUILT ONLY FROM "я тебя люблю" BLOCKS
+//     Every element is a sprite that draws the phrase "я тебя люблю" from a texture,
+//     rotated to follow its row and sized in world units, so zooming in makes
+//     the phrase readable. Big puffy letters are filled with rows of blocks; a
+//     heart-shaped wreath of matte white roses (spiral centres, petals of text
+//     rows) and leaves surrounds them; a ribbon of the phrase runs along the
+//     wreath; hearts made of blocks rise around it. Drawn by its own shader
+//     program (VS_K / FS_K) with all the motion in the vertex shader.
+//     ?lang=en switches the words to "Kira / I Love You" with "I love you" blocks.
+//
+//     Block vertex layout (11 floats): aPos, aCol, aVec = (angle, size, param),
+//     aSF = (seed, kind). kind 0 letter, 1 wreath, 2 rising heart, 3 ribbon.
 // ============================================================================
-const KIRA = { cy: 0.2, scale: 0.0026, cw: 2400, ch: 1300 };
-const KIRA_FONT = "'Snell Roundhand', 'Segoe Script', 'Brush Script MT', 'Apple Chancery', 'Dancing Script', cursive";
+const KIRA_LANG = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'ru';
+const KIRA_TEXT = KIRA_LANG === 'en'
+  ? { name: 'Kira', line: 'I Love You', block: 'I love you', label: 'Kira · I Love You', button: 'For Kira ♥' }
+  : { name: 'Кира', line: 'Я тебя люблю', block: 'я тебя люблю', label: 'Кира · Я тебя люблю', button: 'Для Киры ♥' };
+// Lobster (SIL Open Font License, Google Fonts) has Cyrillic; the rest are offline fallbacks.
+const KIRA_FONT = "'Lobster', 'Segoe Script', 'Snell Roundhand', cursive";
+const kiraFontReady = (document.fonts && document.fonts.load)
+  ? Promise.race([
+      document.fonts.load("120px 'Lobster'", KIRA_TEXT.name + KIRA_TEXT.line + KIRA_TEXT.block).catch(() => null),
+      new Promise(r => setTimeout(r, 3500))
+    ])
+  : Promise.resolve();
+
+// Two layouts: two lines in a wide heart for landscape screens, three lines in a tall,
+// narrow heart for phones held upright. The layout is picked when the scene is built.
+const KIRA_SPLIT = KIRA_LANG === 'en' ? ['I Love', 'You'] : ['Я тебя', 'люблю'];
+const KIRA_LAYOUTS = {
+  wide: {
+    cw: 2400, ch: 1300, scale: 0.0026, cy: 0.2, hx: 4.2, rise: [-4.6, 3.4],
+    lines: [[KIRA_TEXT.name, 480, 380], [KIRA_TEXT.line, 330, 930]],
+    heart: { sx: 0.27, sy: 0.21, oy: -0.05 }
+  },
+  tall: {
+    cw: 1800, ch: 1700, scale: 0.0024, cy: 0.2, hx: 3.0, rise: [-6.4, 6.2],
+    lines: [[KIRA_TEXT.name, 470, 300], [KIRA_SPLIT[0], 360, 830], [KIRA_SPLIT[1], 360, 1300]],
+    heart: { sx: 0.18, sy: 0.36, oy: 0.9 }
+  }
+};
+const kiraTall = () => innerWidth / innerHeight < 0.8;
+let KIRA = KIRA_LAYOUTS.wide;
+// The heart the wreath follows (passed to heartPath() in VS_K as uHeart)
+let KH = { ...KIRA.heart, oz: -0.38 };
+const heartXY = (u, k = 1) => {
+  const a = u * TAU, sa = Math.sin(a);
+  return [16 * sa * sa * sa * KH.sx * k,
+    (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * KH.sy * k + KH.oy];
+};
+// The block texture: the phrase fills a 1024 x 128 strip; a block of world size S
+// draws it 0.94 S wide and 0.94 S * 0.125 tall
+const KB = { texW: 1024, texH: 128, fill: 0.94 };
+const blockRowH = S => S * KB.fill * (KB.texH / KB.texW);
+const blockPitch = S => S * KB.fill + blockRowH(S) * 0.45;      // phrase width plus a word space
+const flipUp = a => (Math.cos(a) < 0 ? a + Math.PI : a);         // keep every block reading upright
+
+let kiraTex = null, kiraTexKey = '';
+function kiraBlockTexture() {
+  const key = KIRA_TEXT.block + '|' + (document.fonts ? document.fonts.check("120px 'Lobster'", KIRA_TEXT.block) : '');
+  if (kiraTex && key === kiraTexKey) return kiraTex;
+  const c = document.createElement('canvas');
+  c.width = KB.texW; c.height = KB.texH;
+  const x = c.getContext('2d');
+  let size = 100;
+  x.font = `${size}px ${KIRA_FONT}`;
+  let m = x.measureText(KIRA_TEXT.block);
+  size *= Math.min((KB.texW * 0.98) / m.width, 1.6);
+  x.font = `${size}px ${KIRA_FONT}`;
+  m = x.measureText(KIRA_TEXT.block);
+  const asc = m.actualBoundingBoxAscent || size * 0.7, desc = m.actualBoundingBoxDescent || size * 0.2;
+  if (asc + desc > KB.texH * 0.94) { size *= (KB.texH * 0.94) / (asc + desc); x.font = `${size}px ${KIRA_FONT}`; }
+  const m2 = x.measureText(KIRA_TEXT.block);
+  const a2 = m2.actualBoundingBoxAscent || size * 0.7, d2 = m2.actualBoundingBoxDescent || size * 0.2;
+  x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  x.fillText(KIRA_TEXT.block, KB.texW / 2, KB.texH / 2 + (a2 - d2) / 2);
+  if (!kiraTex) kiraTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, kiraTex);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  kiraTexKey = key;
+  return kiraTex;
+}
 
 function kiraMask() {
   const { cw, ch } = KIRA;
@@ -1643,20 +1725,18 @@ function kiraMask() {
   const x = c.getContext('2d');
   x.fillStyle = '#fff'; x.strokeStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
   x.lineJoin = 'round';
-  const lines = [['Kira', 470, 380], ['I Love You', 330, 930]];
-  for (const [txt, size0, y] of lines) {
+  for (const [txt, size0, y] of KIRA.lines) {
     let size = size0;
-    x.font = `bold ${size}px ${KIRA_FONT}`;
+    x.font = `${size}px ${KIRA_FONT}`;
     const w = x.measureText(txt).width;
-    if (w > cw * 0.92) { size *= (cw * 0.92) / w; x.font = `bold ${size}px ${KIRA_FONT}`; }
-    x.lineWidth = size * 0.04;                       // thicken thin script strokes
+    if (w > cw * 0.92) { size *= (cw * 0.92) / w; x.font = `${size}px ${KIRA_FONT}`; }
+    x.lineWidth = size * 0.025;
     x.strokeText(txt, cw / 2, y);
     x.fillText(txt, cw / 2, y);
   }
   const img = x.getImageData(0, 0, cw, ch).data;
   const inside = new Uint8Array(cw * ch);
   for (let i = 0; i < cw * ch; i++) inside[i] = img[i * 4 + 3] > 110 ? 1 : 0;
-  // Two-pass chamfer distance to the nearest outside pixel
   const BIG = 1e6, d = new Float32Array(cw * ch);
   for (let i = 0; i < cw * ch; i++) d[i] = inside[i] ? BIG : 0;
   for (let yy = 1; yy < ch - 1; yy++) for (let xx = 1; xx < cw - 1; xx++) {
@@ -1669,84 +1749,217 @@ function kiraMask() {
     if (!d[i]) continue;
     d[i] = Math.min(d[i], d[i + 1] + 1, d[i + cw] + 1, d[i + cw + 1] + 1.414, d[i + cw - 1] + 1.414);
   }
-  const idx = [];
-  for (let i = 0; i < cw * ch; i++) if (inside[i]) idx.push(i);
-  return { d, idx: Int32Array.from(idx) };
+  return { d, inside };
+}
+
+const blk = (p, col, ang, size, param, seed, kind) => put(PTS, p, col, [ang, size, param], seed, kind);
+
+// A white rose head made of blocks: a tight spiral of text at the centre, then rows of
+// text running across each petal. Matte: colour comes from soft diffuse light only.
+function addBlockRose(center, axis, L, u, S) {
+  const fr = frame(center, axis), golden = 2.3999632, baseAz = rnd(0, TAU), open = rnd(0.35, 0.85);
+  const rowH = blockRowH(S), pitch = blockPitch(S), rowGap = rowH * 1.55 / Math.sqrt(DETAIL);
+  const tone = (base, n, depthShade) => {
+    const diff = shadeOf(n);
+    let c = mix3(base, WROSE.shadow, (1 - diff) * 0.38 + depthShade);
+    const k = 0.62 + 0.38 * diff;
+    return [c[0] * k, c[1] * k, c[2] * k];
+  };
+  const emit = (local, tangentLocal, col) => {
+    const W = fr.pt(local), tw = fr.dir(tangentLocal);
+    blk(W, col, flipUp(Math.atan2(tw[1], tw[0])), S, u, rand(), 1);
+  };
+
+  // 1. scrolled centre: a tight Archimedean spiral of text, highest in the middle
+  const Rc = 0.36 * L, H = 0.32 * L, turns = Math.max(3, Rc / rowGap);
+  const sp0 = rnd(0, TAU);
+  const spiral = f => {
+    const th = sp0 + f * turns * TAU, r = Rc * (0.05 + 0.95 * f);
+    return [r * Math.cos(th), r * Math.sin(th), 0.04 * L + H * (1 - 0.35 * f)];
+  };
+  let acc = pitch * 0.5, prev = spiral(0);
+  for (let f = 0.0006; f <= 1; f += 0.0006) {
+    const q = spiral(f), dl = Math.hypot(q[0] - prev[0], q[1] - prev[1], q[2] - prev[2]);
+    acc += dl;
+    if (acc >= pitch) {
+      acc -= pitch;
+      const tg = [q[0] - prev[0], q[1] - prev[1], q[2] - prev[2]];
+      const n = fr.dir(norm([q[0], q[1], 0.6]));
+      emit(q, tg, tone(mix3(WROSE.heart, WROSE.cream, f * 0.7), n[2] < 0 ? n.map(z => -z) : n, (1 - f) * 0.08));
+    }
+    prev = q;
+  }
+
+  // 2. petals: cupped inner ring -> open -> reflexed guard petals, each covered in text rows
+  const nPetals = 10 + ((rand() * 3) | 0);
+  for (let idx = 0; idx < nPetals; idx++) {
+    const t = idx / (nPetals - 1), guard = t > 0.85;
+    const pL = L * (0.6 + 0.5 * t);
+    const o = {
+      L: pL, W: pL * (0.82 + 0.22 * t), az: baseAz + idx * golden + rnd(-0.08, 0.08),
+      r0: (Rc * (0.95 + 0.2 * t)) / pL, wp1: 1.1, wp2: 0.32,
+      phi0: 0.15 + (0.55 + 0.25 * open) * Math.pow(t, 1.4),
+      a1: 0.18 + 0.3 * t, a2: 0.08 + (0.8 + 0.7 * open) * Math.pow(t, 2.2),
+      tw: rnd(-0.2, 0.2), bend: rnd(-0.06, 0.06), k: 0.3 - 0.12 * t,
+      ruf: 0.03, fr: rnd(14, 20), ph: rnd(0, TAU), keel: 0
+    };
+    const roll = pL * (0.02 + 0.04 * t * open);
+    const Sf = petalSurface(o);
+    const PN = (uu, v) => {
+      const [P0, nl] = surfPN(Sf, uu, v), rb = roll * smooth(0.5, 1, uu) * smooth(0.35, 1, Math.abs(v));
+      return [[P0[0] - nl[0] * rb, P0[1] - nl[1] * rb, P0[2] - nl[2] * rb], nl];
+    };
+    const du = rowGap / pL;
+    for (let uu = 0.06 + rand() * du; uu < 0.985; uu += du) {
+      // arc length across the petal at this row, then evenly spaced blocks along it
+      let len = 0, prevP = PN(uu, -1)[0];
+      for (let i = 1; i <= 10; i++) {
+        const q = PN(uu, -1 + i / 5)[0];
+        len += Math.hypot(q[0] - prevP[0], q[1] - prevP[1], q[2] - prevP[2]);
+        prevP = q;
+      }
+      const n = Math.floor(len / pitch);
+      if (n < 1) continue;
+      const off = (len - n * pitch) / 2;
+      for (let k = 0; k < n; k++) {
+        const v = -1 + (2 * (off + (k + 0.5) * pitch)) / len;
+        const [P, nl] = PN(uu, v);
+        const P2 = PN(uu, Math.min(1, v + 0.03))[0], P1 = PN(uu, Math.max(-1, v - 0.03))[0];
+        let nw = fr.dir(nl); if (nw[2] < 0) nw = nw.map(z => -z);
+        let base = mix3(WROSE.cream, WROSE.ivory, smooth(0.15, 0.8, uu) * (0.4 + 0.6 * t));
+        base = mix3(base, WROSE.heart, (1 - t) * (1 - smooth(0, 0.5, uu)) * 0.5);
+        if (guard) base = mix3(base, WROSE.baseGreen, (1 - smooth(0, 0.32, uu)) * 0.5);
+        emit(P, [P2[0] - P1[0], P2[1] - P1[1], P2[2] - P1[2]], tone(base, nw, 0));
+      }
+    }
+  }
+}
+
+// A leaf of green text rows running parallel to its midrib
+function addBlockLeaf(base, dir2, Ll, Wl, u, S) {
+  const rowH = blockRowH(S), pitch = blockPitch(S), gap = rowH * 1.5 / Math.sqrt(DETAIL);
+  const dx = dir2[0], dy = dir2[1], nx = -dy, ny = dx, ang = flipUp(Math.atan2(dy, dx));
+  const halfW = s => Wl * Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(1, s * 1.05))), 0.75);
+  for (let off = -Wl; off <= Wl; off += gap) {
+    // along the midrib, keep the stretch where this row is inside the leaf outline
+    let s0 = -1, s1 = -1;
+    for (let s = 0; s <= 1; s += 0.01) if (Math.abs(off) < halfW(s)) { if (s0 < 0) s0 = s; s1 = s; }
+    if (s0 < 0) continue;
+    const len = (s1 - s0) * Ll, n = Math.floor(len / pitch);
+    if (n < 1) continue;
+    const pad = (len - n * pitch) / 2;
+    for (let k = 0; k < n; k++) {
+      const s = s0 + (pad + (k + 0.5) * pitch) / Ll;
+      const curl = 0.06 * Ll * Math.sin(Math.PI * s);
+      const p = [base[0] + dx * s * Ll + nx * off, base[1] + dy * s * Ll + ny * off, base[2] + curl - 0.05 * Math.abs(off) / Wl];
+      const edge = Math.abs(off) / Math.max(1e-3, halfW(s));
+      let c = mix3(WROSE.leafL, WROSE.leafD, 0.35 + 0.5 * edge);
+      if (Math.abs(off) < gap * 0.6) c = mix3(c, WROSE.leafVein, 0.5);
+      blk(p, c.map(z => z * rnd(0.85, 1.1)), ang, S, u, rand(), 1);
+    }
+  }
 }
 
 function buildKiraScene() {
-  const { cw, ch, scale, cy } = KIRA, ns = DETAIL;
-  const { d, idx } = kiraMask();
-  if (!idx.length) return;
-  const Dm = 15, T = 0.11;                              // stroke "radius" in px, puff height in world units
-  const hAt = i => T * Math.sqrt(Math.min(1, d[i] / Dm));
+  KIRA = kiraTall() ? KIRA_LAYOUTS.tall : KIRA_LAYOUTS.wide;
+  KH = { ...KIRA.heart, oz: -0.38 };
+  kiraBlockTexture();
+  const { cw, ch, scale, cy } = KIRA;
+  const lineYs = KIRA.lines.map(l => l[2]);
+  const { d, inside } = kiraMask();
   const world = (px, py) => [(px - cw / 2) * scale, cy - (py - ch / 2) * scale];
-  const Hh = norm([LIGHT[0], LIGHT[1], LIGHT[2] + 1]);
+  const Dm = 18, T = 0.12;
+  const hAt = i => T * Math.sqrt(Math.min(1, d[i] / Dm));
 
-  // 1. Letter surfaces: puffy front and back, plus the side walls at the stroke edge
-  const nLetters = (240000 * ns) | 0;
-  for (let k = 0; k < nLetters; k++) {
-    const i = idx[(rand() * idx.length) | 0], px = (i % cw) + rand(), py = ((i / cw) | 0) + rand();
-    const [wx, wy] = world(px, py), h = hAt(i);
-    const gx = (hAt(i + 1) - hAt(i - 1)) / (2 * scale), gy = -(hAt(i + cw) - hAt(i - cw)) / (2 * scale);
-    const r = rand();
-    let z, n;
-    if (r < 0.62) { z = h; n = norm([-gx, -gy, 1]); }
-    else if (r < 0.85) { z = -h; n = norm([-gx, -gy, -1]); }
-    else { z = rnd(-1, 1) * Math.max(h, 0.02); n = norm([-gx, -gy, 0.2]); }
-    if (n[2] < 0) n = n.map(q => -q);
-    const shade = 0.38 + 0.6 * Math.max(0, n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]);
-    const spec = Math.pow(Math.max(0, n[0] * Hh[0] + n[1] * Hh[1] + n[2] * Hh[2]), 24);
-    const p = [wx, wy, z];
-    put(PTS, p, [shade * rnd(0.88, 1.08), spec, 0], [0, 0, 0], rand(), 0);
-    if (k % 40 === 0) surfSamples.push(p);
-  }
-
-  // 2. Edge cilia: short shimmering hairs standing out from the letter outlines
-  const nHair = (9000 * ns) | 0;
-  for (let k = 0, tries = 0; k < nHair && tries < nHair * 40; tries++) {
-    const i = idx[(rand() * idx.length) | 0];
-    if (d[i] > 1.5) continue;
-    k++;
-    const gx = d[i + 1] - d[i - 1], gy = -(d[i + cw] - d[i - cw]);
-    const out = norm([-gx + rnd(-0.4, 0.4), -gy + rnd(-0.4, 0.4), rnd(-0.6, 0.6)]);
-    const [wx, wy] = world(i % cw, (i / cw) | 0), len = rnd(0.03, 0.09), seed = rand();
-    const V = out.map(q => q * len);
-    put(HAIR, [wx, wy, rnd(-0.03, 0.03)], [0.9, 0.2, 0], V, seed, 0);
-    put(HAIR, [wx, wy, rnd(-0.03, 0.03)], [1.3, 0.6, 0], V, seed, 1);
-  }
-
-  // 3. Rising hearts: local heart shape in aPos, centre in aCol, (speed, size, hue) in aVec,
-  //    seed = 2 + phase marks them for the shader
-  const nHearts = 48;
-  for (let hI = 0; hI < nHearts; hI++) {
-    const phase = rand(), size = rnd(0.07, 0.2), speed = rnd(0.25, 0.55), hue = rand();
-    let cx = rnd(-3.4, 3.4), cz = rnd(-2.0, -0.5);
-    if (Math.abs(cx) > 2.5 && rand() < 0.5) cz = rnd(-0.3, 0.7);
-    const ctr = [cx, 0, cz];
-    const nP = (420 * ns * (size / 0.14)) | 0;
-    for (let k = 0; k < nP; k++) {
-      const t = rnd(0, TAU), rr = Math.sqrt(rand());
-      const hx = 16 * Math.pow(Math.sin(t), 3), hy = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
-      const sc = (size / 17) * rr;
-      const local = [hx * sc, hy * sc + size * 0.15, (rand() < 0.5 ? -1 : 1) * size * 0.28 * Math.sqrt(Math.max(0, 1 - rr * rr))];
-      put(PTS, local, ctr, [speed, size, hue], 2 + phase * 0.999, 0);
+  // 1. Letters: rows of blocks filling the puffed-up strokes
+  {
+    const S = 0.06, rowPitch = blockRowH(S) * 1.12, pitch = blockPitch(S);
+    const rowPx = rowPitch / scale, pitchPx = pitch / scale;
+    for (let py = rowPx * 0.5; py < ch - 1; py += rowPx) {
+      const yy = py | 0;
+      let xx = 1;
+      while (xx < cw - 1) {
+        if (!inside[yy * cw + xx]) { xx++; continue; }
+        const a = xx;
+        while (xx < cw - 1 && inside[yy * cw + xx]) xx++;
+        const len = xx - a;
+        if (len < pitchPx * 0.35) continue;
+        const n = Math.max(1, Math.round(len / pitchPx)), seg = len / n;
+        const size = Math.min(S, (seg * scale) / (KB.fill + 0.06));
+        for (let k = 0; k < n; k++) {
+          const px = a + (k + 0.5) * seg, i = yy * cw + (px | 0);
+          const [wx, wy] = world(px, py);
+          const gx = (hAt(i + 2) - hAt(i - 2)) / (4 * scale), gy = -(hAt(i + 2 * cw) - hAt(i - 2 * cw)) / (4 * scale);
+          const n3 = norm([-gx, -gy, 1]);
+          const shade = 0.5 + 0.55 * Math.max(0, n3[0] * LIGHT[0] + n3[1] * LIGHT[1] + n3[2] * LIGHT[2]);
+          // write-on order: line by line, left to right within a line
+          let li = 0;
+          for (let q = 1; q < lineYs.length; q++) if (Math.abs(py - lineYs[q]) < Math.abs(py - lineYs[li])) li = q;
+          const xN = px / cw;
+          blk([wx, wy, hAt(i)], [shade, (li + xN * 0.9) / lineYs.length, xN], 0, size, 0, rand(), 0);
+        }
+      }
     }
   }
 
-  // 4. Heart-shaped light chase around the words: two lanes of points along a heart
-  //    curve; position and chasing light are computed in the shader (seed = 4 + u)
-  for (let lane = 0; lane < 2; lane++) {
-    const nR = (9000 * ns) | 0;
-    for (let k = 0; k < nR; k++) {
-      const u = rand();
-      put(PTS, [rnd(-0.012, 0.012), rnd(-0.012, 0.012), rnd(-0.02, 0.02)], [lane, 0, 0], [0, 0, 0], 4 + u * 0.999, 0);
+  // 2. Wreath: white roses along the heart, leaves between them
+  {
+    const N = 2000, pts = [], cum = [0];
+    for (let i = 0; i <= N; i++) pts.push(heartXY(i / N));
+    for (let i = 1; i <= N; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const total = cum[N];
+    const uAt = len => { let lo = 0, hi = N; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] < len) lo = m; else hi = m; } return lo / N; };
+    const normalAt = u => {
+      const a = heartXY(u - 0.001), b = heartXY(u + 0.001), tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty) || 1;
+      return [-ty / l, tx / l];          // outward: the curve runs clockwise (top, right, bottom, left)
+    };
+    const spacing = 0.6, nR = Math.round(total / spacing);
+    const Sr = 0.03 / Math.sqrt(DETAIL);
+    for (let r = 0; r < nR; r++) {
+      const u = uAt(((r + 0.5) / nR) * total), [x, y] = heartXY(u), [ox, oy] = normalAt(u);
+      const L = rnd(0.25, 0.32) * (r % 3 === 1 ? 0.85 : 1), wob = rnd(-0.06, 0.06);
+      const c = [x + ox * wob, y + oy * wob, KH.oz + rnd(-0.05, 0.05)];
+      addBlockRose(c, norm([ox * 0.38, oy * 0.38, 1]), L, u, Sr * (L / 0.28));
+      // two leaves fanning outward in the gap after this rose
+      const ug = uAt(((r + 1) / nR) * total), [gx, gy] = heartXY(ug), [gnx, gny] = normalAt(ug);
+      for (const sgn of [-1, 1]) {
+        const a = Math.atan2(gny, gnx) + sgn * rnd(0.45, 0.75);
+        addBlockLeaf([gx - gnx * 0.05, gy - gny * 0.05, KH.oz - 0.12], [Math.cos(a), Math.sin(a)], rnd(0.3, 0.4), rnd(0.07, 0.09), ug, Sr * 0.9);
+      }
     }
+
+    // 3. Ribbon of the phrase woven along the wreath, behind the roses
+    const Sb = 0.085, pb = blockPitch(Sb), nb = Math.floor(total / pb);
+    for (let k = 0; k < nb; k++) blk([0, 0, 0], [0, 0, 0], 0, Sb, uAt((k + 0.5) * pb), rand(), 3);
   }
 
-  // 5. Gossamer threads behind the lettering (brightness lives in the red channel)
-  addConnections((2600 * ns) | 0, [0.55, 0, 0]);
+  // 4. Rising hearts made of horizontal rows of blocks
+  for (let hI = 0; hI < 40; hI++) {
+    const phase = rand(), size = rnd(0.1, 0.24), speed = rnd(0.22, 0.5), Sh = 0.032;
+    let cx = rnd(-KIRA.hx, KIRA.hx), cz = rnd(-2.0, -0.7);
+    if (Math.abs(cx) > KIRA.hx * 0.76 && rand() < 0.5) cz = rnd(-0.3, 0.6);
+    const rowH = blockRowH(Sh) * 1.3, pitch = blockPitch(Sh);
+    for (let yy = -1.15; yy <= 1.25; yy += rowH / size) {
+      // inside test for the implicit heart (x^2 + y^2 - 1)^3 - x^2 y^3 <= 0
+      let x0 = null, x1 = null;
+      for (let xx = -1.3; xx <= 1.3; xx += 0.01) {
+        const q = xx * xx + yy * yy - 1;
+        if (q * q * q - xx * xx * yy * yy * yy <= 0) { if (x0 === null) x0 = xx; x1 = xx; }
+      }
+      if (x0 === null) continue;
+      const len = (x1 - x0) * size, n = Math.floor(len / pitch);
+      if (n < 1) continue;
+      const pad = (len - n * pitch) / 2;
+      for (let k = 0; k < n; k++) {
+        const lx = x0 * size + pad + (k + 0.5) * pitch;
+        blk([lx, yy * size, rnd(-0.01, 0.01)], [cx, 0, cz], 0, Sh, speed, 2 + phase * 0.999, 2);
+      }
+    }
+  }
 }
+
+const kiraBtn = document.querySelector('[data-flower="kira"]');
+if (kiraBtn) kiraBtn.textContent = KIRA_TEXT.button;
 
 // ============================================================================
 // 9. MIXED BOUQUET: ALL 6 SPECIES TOGETHER IN ONE HARMONIOUS ARRANGEMENT
@@ -1809,7 +2022,8 @@ const VS = `
 attribute vec3 aPos, aCol, aVec;
 attribute vec2 aSF;
 uniform mat3 uR;
-uniform float uT, uF, uAsp, uPs, uAlpha, uBias, uHair, uCamW, uCamY, uBloom, uDir, uMode, uAge, uBurst;
+uniform float uT, uF, uAsp, uPs, uAlpha, uBias, uHair, uCamW, uCamY, uBloom, uDir;
+uniform vec2 uPan;
 varying vec4 vC;
 
 vec3 flow(vec3 p, float t) {
@@ -1820,107 +2034,8 @@ vec3 flow(vec3 p, float t) {
   );
 }
 
-// ---- "Kira" scene (uMode = 1): every bit of its motion lives here ----
-vec3 hash3(float s) {
-  return vec3(fract(sin(s * 91.345) * 43758.5453), fract(sin(s * 47.853) * 24634.6345), fract(sin(s * 13.719) * 12345.6789)) - 0.5;
-}
-vec3 kiraHue(float k, float t) {
-  vec3 pink = vec3(1.0, 0.14, 0.52), magenta = vec3(0.86, 0.08, 0.74), purple = vec3(0.48, 0.14, 0.96);
-  vec3 c = mix(pink, purple, 0.5 + 0.5 * sin(k - t * 1.6));
-  return mix(c, magenta, 0.35 * (0.5 + 0.5 * sin(k * 1.7 + t * 0.9)));
-}
-float heartBeat(float t) {
-  float ph = fract(t * 0.85);
-  float a = (ph - 0.08) / 0.035, b = (ph - 0.26) / 0.045;
-  return exp(-a * a) + 0.6 * exp(-b * b);
-}
-mat2 rot2(float a) { return mat2(cos(a), -sin(a), sin(a), cos(a)); }
-
-void kiraMain(float s, float tip) {
-  float t = uT;
-  float beat = heartBeat(t);
-  vec3 c0 = vec3(0.0, 0.2, 0.0);
-  float vis = smoothstep(0.0, 0.6, uBloom);
-  float scatterOut = 1.0 - smoothstep(0.0, 1.0, uBloom);
-  vec3 p, col;
-  float size = 1.0;
-
-  if (s >= 3.999) {
-    // Heart-shaped light chase around the words; it draws itself in, then lights race round it
-    float u = s - 4.0, lane = aCol.x, a = u * 6.2831853, sa = sin(a);
-    vec2 h = vec2(16.0 * sa * sa * sa, 13.0 * cos(a) - 5.0 * cos(2.0 * a) - 2.0 * cos(3.0 * a) - cos(4.0 * a));
-    float sc = 1.0 + (lane - 0.5) * 0.06 + 0.03 * beat;
-    p = vec3(h.x * 0.225 * sc, h.y * 0.19 * sc + 0.05, -0.7 + (lane - 0.5) * 0.15) + aPos;
-    p.xz = rot2(0.4 * sin(t * 0.45)) * p.xz;
-    float chase = pow(fract(u * 4.0 - t * 0.22 + lane * 0.125), 7.0);
-    float drawn = smoothstep(u - 0.05, u, uAge * 0.28 - 0.3);
-    col = kiraHue(u * 9.0, t) * (0.16 + 0.9 * chase) + vec3(1.0, 0.85, 1.0) * chase * chase * chase * 0.9;
-    col *= drawn;
-    size = (0.8 + 1.6 * chase) * drawn;
-    p += normalize(hash3(s * 3.1) + 1e-4) * scatterOut * 3.0;
-  } else if (s >= 1.999) {
-    // Rising, spinning, beating hearts
-    float ph = s - 2.0, speed = aVec.x, hsz = aVec.y, hue = aVec.z, travel = 7.0;
-    float y = mod(ph * travel + t * speed, travel) - travel * 0.5 + 0.2;
-    vec3 ctr = vec3(aCol.x + 0.25 * sin(t * 1.1 + ph * 23.0), y, aCol.z);
-    vec3 l = aPos * (1.0 + 0.18 * beat);
-    l.xz = rot2(t * (0.8 + speed) + ph * 17.0) * l.xz;
-    p = ctr + l;
-    float edgeFade = smoothstep(-3.4, -2.4, y) * (1.0 - smoothstep(2.0, 3.1, y));
-    float appear = smoothstep(1.5, 3.5, uAge);
-    col = kiraHue(hue * 6.0 + y, t) * (0.75 + 0.6 * clamp(aPos.z / hsz + 0.4, 0.0, 1.0));
-    col = mix(col, vec3(1.0), 0.15 * beat) * edgeFade * appear;
-    size = edgeFade * appear;
-  } else {
-    // Letters, their cilia and the threads behind them
-    vec3 target = aPos;
-    float line2 = step(target.y, 0.2);
-    float xN = clamp((target.x + 2.3) / 4.6, 0.0, 1.0);
-    float order = line2 * 0.45 + mix(xN * 0.4, xN * 0.55, line2);
-    float e = clamp((uAge - 0.3 - order * 3.4 - s * 0.45) / 1.1, 0.0, 1.0);
-    float ie = 1.0 - e;
-    e = 1.0 - ie * ie * ie;
-    vec3 rd = normalize(hash3(s * 7.31 + target.x) + 1e-4);
-    // write-on: each point spirals in from a swirling cloud, left to right, line by line
-    float a0 = s * 31.4 + xN * 6.0;
-    vec3 start = c0 + vec3(cos(a0), sin(a0) * 0.7, 0.0) * (2.6 + 2.0 * fract(s * 13.7)) + vec3(0.0, 0.0, -1.5 + 3.0 * fract(s * 5.3));
-    vec3 off = (start - target) * (1.0 - e);
-    off.xy = rot2((1.0 - e) * 2.8) * off.xy;
-    p = target + off;
-    // tap-to-burst: springs out and settles back
-    float bt = clamp(uBurst / 1.8, 0.0, 1.0);
-    p += rd * sin(bt * 3.14159) * (1.0 - bt) * 2.2 * (0.6 + fract(s * 3.3));
-    p += rd * scatterOut * 3.0;
-    // living motion: travelling wave, breathing depth, heartbeat swell
-    p.y += 0.055 * sin(p.x * 1.6 - t * 2.1);
-    p.z += 0.16 * sin(p.x * 1.1 - t * 1.5) * cos(p.y * 0.9 + t * 0.7);
-    p = c0 + (p - c0) * (1.0 + 0.045 * beat);
-    // shockwave ripple from the centre every 5.5 s
-    float age = mod(t, 5.5), dd = (length(p.xy - c0.xy) - age * 1.6) / 0.22;
-    float ring = exp(-dd * dd) * (1.0 - age / 5.5);
-    p.z += 0.32 * ring;
-    // pink -> purple flowing along the words, heartbeat glow, twinkles
-    col = kiraHue(p.x * 1.3 + p.y * 0.9, t) * aCol.x + vec3(1.0, 0.8, 0.95) * aCol.y * 0.28;
-    col *= 1.0 + 0.28 * beat;
-    col += vec3(1.0, 0.85, 1.0) * ring * 0.6;
-    float spark = step(fract(s * 53.7), 0.2) * pow(max(0.0, sin(t * 1.9 + s * 917.0)), 400.0);
-    col += vec3(spark * 1.1);
-    col = mix(col, vec3(1.0, 0.75, 0.95), (1.0 - e) * 0.55);
-    size = 1.0 + 1.8 * spark + (1.0 - e) * 0.6;
-    vec3 hv = aVec * uHair * (0.7 + 0.5 * sin(t * 1.4 + s * 40.0));
-    p += tip * hv * e;
-  }
-
-  p += 0.015 * flow(p, t);
-  vec3 q = uR * p;
-  float w = uCamW - q.z;
-  gl_Position = vec4(q.x * uF / uAsp, (q.y + uCamY) * uF, (-q.z * 0.15 - uBias) * w, w);
-  gl_PointSize = uPs * size * uCamW / w;
-  vC = vec4(min(col, vec3(1.0)) * vis, uAlpha * vis * (1.0 - 0.45 * tip));
-}
 
 void main() {
-  if (uMode > 0.5) { kiraMain(aSF.x, aSF.y); return; }
   float s = aSF.x;
   float tip = aSF.y;
   vec3 p = aPos;
@@ -1961,7 +2076,7 @@ void main() {
 
   vec3 q = uR * p;
   float w = uCamW - q.z;
-  gl_Position = vec4(q.x * uF / uAsp, (q.y + uCamY) * uF, (-q.z * 0.15 - uBias) * w, w);
+  gl_Position = vec4((q.x - uPan.x) * uF / uAsp, (q.y + uCamY - uPan.y) * uF, (-q.z * 0.15 - uBias) * w, w);
   gl_PointSize = uPs * (0.35 + 0.65 * unfurl) * uCamW / w;
   float fade = smoothstep(0.0, 0.35, b);
   vC = vec4(aCol * (0.45 + 0.55 * fade), uAlpha * fade * (1.0 - 0.45 * tip));
@@ -1976,6 +2091,187 @@ void main() {
 }
 `;
 
+// ---- Kira scene: shader program that draws every point as an "я тебя люблю" block ----
+const VS_K = `
+attribute vec3 aPos, aCol, aVec;
+attribute vec2 aSF;
+uniform mat3 uR;
+uniform float uT, uF, uAsp, uCamW, uCamY, uBloom, uAge, uBurst, uViewH, uMaxPS, uCY;
+uniform vec2 uPan, uRise;
+uniform vec3 uHeart;   // the wreath heart: x scale, y scale, y offset (KH in JS)
+varying vec3 vCol;
+varying float vAng, vPS;
+#ifdef QUAD
+// instanced path: each block is a rotated rectangle that fits the phrase exactly
+attribute vec2 aCorner;
+uniform vec2 uViewPx;
+varying vec2 vUV;
+#endif
+
+vec3 flow(vec3 p, float t) {
+  return vec3(
+    sin(p.y * 1.9 + t * 0.55) + 0.6 * sin(p.z * 3.1 + p.x * 1.3 + t * 0.37),
+    sin(p.x * 2.2 + t * 0.47 + 1.7) + 0.6 * sin(p.z * 2.7 - t * 0.41 + p.y * 0.9),
+    sin(p.x * 2.9 + p.y * 1.1 + t * 0.43) + 0.6 * sin(p.y * 2.5 - t * 0.52)
+  );
+}
+vec3 hash3(float s) {
+  return vec3(fract(sin(s * 91.345) * 43758.5453), fract(sin(s * 47.853) * 24634.6345), fract(sin(s * 13.719) * 12345.6789)) - 0.5;
+}
+// note: rot2(a) turns a vector by -a
+mat2 rot2(float a) { return mat2(cos(a), -sin(a), sin(a), cos(a)); }
+float heartBeat(float t) {
+  float ph = fract(t * 0.85);
+  float a = (ph - 0.08) / 0.035, b = (ph - 0.26) / 0.045;
+  return exp(-a * a) + 0.6 * exp(-b * b);
+}
+vec3 kiraHue(float k, float t) {
+  vec3 pink = vec3(1.0, 0.14, 0.52), magenta = vec3(0.86, 0.08, 0.74), purple = vec3(0.48, 0.14, 0.96);
+  vec3 c = mix(pink, purple, 0.5 + 0.5 * sin(k - t * 1.6));
+  return mix(c, magenta, 0.35 * (0.5 + 0.5 * sin(k * 1.7 + t * 0.9)));
+}
+// same heart as heartXY() in JS
+vec3 heartPath(float u) {
+  float a = u * 6.2831853, sa = sin(a);
+  return vec3(16.0 * sa * sa * sa * uHeart.x,
+              (13.0 * cos(a) - 5.0 * cos(2.0 * a) - 2.0 * cos(3.0 * a) - cos(4.0 * a)) * uHeart.y + uHeart.z,
+              -0.38);
+}
+
+void main() {
+  float s = aSF.x, kind = aSF.y, t = uT;
+  float beat = heartBeat(t);
+  vec3 c0 = vec3(0.0, uCY, 0.0);
+  float vis = smoothstep(0.0, 0.6, uBloom);
+  float leave = 1.0 - smoothstep(0.0, 1.0, uBloom);
+  vec3 p, col;
+  float ang = aVec.x, sizeMul = 1.0;
+
+  if (kind > 2.5) {
+    // Ribbon of the phrase woven through the wreath; draws itself in from the top, lights chase round
+    float u = aVec.z;
+    vec3 a = heartPath(u - 0.002), b = heartPath(u + 0.002);
+    p = heartPath(u) + vec3(0.0, 0.0, -0.14);
+    ang = atan(b.y - a.y, b.x - a.x);
+    if (cos(ang) < 0.0) ang += 3.14159265;
+    float order = 1.0 - abs(u * 2.0 - 1.0);
+    float drawn = smoothstep(order, order + 0.05, uAge * 0.3 - 0.45);
+    float chase = pow(fract(u * 5.0 - t * 0.16), 6.0);
+    col = kiraHue(u * 9.0, t) * (0.35 + 0.9 * chase) + vec3(1.0, 0.85, 1.0) * chase * chase * 0.45;
+    col *= drawn;
+    sizeMul = drawn * (1.0 + 0.25 * chase);
+    p += normalize(hash3(s * 3.1) + 1e-4) * leave * 3.0;
+  } else if (kind > 1.5) {
+    // Hearts of blocks rising, swaying, tilting and beating
+    float ph = s - 2.0, speed = aVec.z, travel = uRise.y - uRise.x;
+    float y = mod(ph * travel + t * speed, travel) + uRise.x;
+    vec3 ctr = vec3(aCol.x + 0.3 * sin(t * 1.1 + ph * 23.0), y, aCol.z);
+    float tilt = 0.35 * sin(t * 1.3 + ph * 11.0);
+    vec3 l = aPos * (1.0 + 0.16 * beat);
+    l.xy = rot2(tilt) * l.xy;
+    l.xz = rot2(0.7 * sin(t * (0.6 + speed) + ph * 17.0)) * l.xz;
+    p = ctr + l;
+    ang = -tilt;
+    float edgeFade = smoothstep(uRise.x, uRise.x + 1.0, y) * (1.0 - smoothstep(uRise.y - 1.0, uRise.y, y));
+    float appear = smoothstep(2.5, 4.5, uAge);
+    vec3 hh = hash3(ph * 7.7);
+    sizeMul = edgeFade * appear;
+    col = kiraHue(hh.x * 12.0 + y, t) * (0.85 + 0.3 * beat) * sizeMul;
+  } else if (kind > 0.5) {
+    // Wreath of matte white roses and leaves: each grows out of the heart line, top first, then breathes
+    float u = aVec.z;
+    vec3 anchor = heartPath(u);
+    float order = 1.0 - abs(u * 2.0 - 1.0);
+    float e = clamp((uAge - 0.8 - order * 2.6 - fract(s * 7.0) * 0.5) / 1.3, 0.0, 1.0);
+    float ie = 1.0 - e;
+    e = 1.0 - ie * ie * ie;
+    float turn = (1.0 - e) * 2.0 + 0.04 * sin(t * 0.9 + u * 20.0);
+    vec3 rel = aPos - anchor;
+    rel.xy = rot2(turn) * rel.xy;
+    p = anchor + rel * e * (1.0 + 0.02 * beat);
+    ang = aVec.x - turn;
+    col = aCol;
+    sizeMul = e;
+    p += normalize(hash3(s * 5.1) + 1e-4) * leave * 2.5;
+  } else {
+    // Letters: spiral in and write themselves, then wave, breathe, beat and ripple
+    vec3 target = aPos;
+    float order = aCol.y, xN = aCol.z;
+    float e = clamp((uAge - 0.3 - order * 3.4 - s * 0.45) / 1.1, 0.0, 1.0);
+    float ie = 1.0 - e;
+    e = 1.0 - ie * ie * ie;
+    vec3 rd = normalize(hash3(s * 7.31 + target.x) + 1e-4);
+    float a0 = s * 31.4 + xN * 6.0;
+    vec3 start = c0 + vec3(cos(a0), sin(a0) * 0.7, 0.0) * (2.6 + 2.0 * fract(s * 13.7)) + vec3(0.0, 0.0, -1.5 + 3.0 * fract(s * 5.3));
+    vec3 off = (start - target) * (1.0 - e);
+    off.xy = rot2((1.0 - e) * 2.8) * off.xy;
+    p = target + off;
+    float bt = clamp(uBurst / 1.8, 0.0, 1.0), burst = sin(bt * 3.14159) * (1.0 - bt);
+    p += rd * burst * 2.2 * (0.6 + fract(s * 3.3));
+    p += rd * leave * 3.0;
+    p.y += 0.055 * sin(p.x * 1.6 - t * 2.1);
+    p.z += 0.16 * sin(p.x * 1.1 - t * 1.5) * cos(p.y * 0.9 + t * 0.7);
+    p = c0 + (p - c0) * (1.0 + 0.045 * beat);
+    float age = mod(t, 5.5), dd = (length(p.xy - c0.xy) - age * 1.6) / 0.22;
+    float ring = exp(-dd * dd) * (1.0 - age / 5.5);
+    p.z += 0.32 * ring;
+    ang = (1.0 - e) * (fract(s * 17.3) - 0.5) * 12.0 + burst * (fract(s * 9.1) - 0.5) * 6.0;
+    col = kiraHue(p.x * 1.3 + p.y * 0.9, t) * aCol.x;
+    col *= 1.0 + 0.25 * beat;
+    col += vec3(1.0, 0.85, 1.0) * ring * 0.45;
+    float tw = step(fract(s * 53.7), 0.12) * pow(max(0.0, sin(t * 1.9 + s * 917.0)), 300.0);
+    col = mix(col, vec3(1.0, 0.82, 0.96), tw * 0.8);
+    col = mix(col, vec3(1.0, 0.75, 0.95), (1.0 - e) * 0.5);
+    sizeMul = 1.0 + 0.5 * tw + (1.0 - e) * 0.4;
+  }
+
+  p += 0.012 * flow(p, t);
+  vec3 q = uR * p;
+  float w = uCamW - q.z;
+  gl_Position = vec4((q.x - uPan.x) * uF / uAsp, (q.y + uCamY - uPan.y) * uF, -q.z * 0.15 * w, w);
+  float px = aVec.y * uF * uViewH * 0.5 / w * sizeMul;
+#ifdef QUAD
+  vec2 cr = aCorner * vec2(0.47, 0.47 * 0.125) * px;
+  vec2 rd2 = vec2(cos(ang) * cr.x - sin(ang) * cr.y, sin(ang) * cr.x + cos(ang) * cr.y);
+  gl_Position.xy += rd2 * 2.0 / uViewPx * gl_Position.w;
+  vUV = vec2(aCorner.x * 0.5 + 0.5, 0.5 - aCorner.y * 0.5);
+  vPS = px;
+#else
+  gl_PointSize = min(px, uMaxPS);
+  vPS = gl_PointSize;
+#endif
+  if (px < 0.6) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  vAng = ang;
+  vCol = min(col, vec3(1.0)) * vis;
+}
+`;
+
+const FS_K = `
+precision mediump float;
+uniform sampler2D uTex;
+varying vec3 vCol;
+varying float vAng, vPS;
+#ifdef QUAD
+varying vec2 vUV;
+#endif
+void main() {
+#ifdef QUAD
+  vec2 uv = vUV;
+#else
+  // point-sprite fallback: rotate the square into the phrase's frame (angle CCW, screen y down)
+  vec2 pc = gl_PointCoord - 0.5;
+  float c = cos(vAng), s = sin(vAng);
+  vec2 r = vec2(c * pc.x - s * pc.y, s * pc.x + c * pc.y);
+  vec2 uv = vec2(r.x / 0.94 + 0.5, r.y / (0.94 * 0.125) + 0.5);
+  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) discard;
+#endif
+  float a = texture2D(uTex, uv).a;
+  // tiny blocks draw as a solid dash; big ones show the actual letters
+  if (a < mix(0.08, 0.45, smoothstep(10.0, 48.0, vPS))) discard;
+  gl_FragColor = vec4(vCol, 1.0);
+}
+`;
+
 function compileShader(type, src) {
   const s = gl.createShader(type);
   gl.shaderSource(s, src);
@@ -1986,16 +2282,36 @@ function compileShader(type, src) {
   return s;
 }
 
-const prog = gl.createProgram();
-gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, VS));
-gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, FS));
-gl.linkProgram(prog);
+// Both programs share one vertex layout, so attribute locations are pinned to 0..3
+function makeProgram(vs, fs) {
+  const pr = gl.createProgram();
+  gl.attachShader(pr, compileShader(gl.VERTEX_SHADER, vs));
+  gl.attachShader(pr, compileShader(gl.FRAGMENT_SHADER, fs));
+  ['aPos', 'aCol', 'aVec', 'aSF', 'aCorner'].forEach((n, i) => gl.bindAttribLocation(pr, i, n));
+  gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+  return pr;
+}
+const prog = makeProgram(VS, FS);
+// Kira blocks: instanced rectangles where ANGLE_instanced_arrays exists (almost everywhere),
+// rotated point sprites otherwise
+const instExt = gl.getExtension('ANGLE_instanced_arrays');
+const KQ = !!instExt, kDef = KQ ? '#define QUAD\n' : '';
+const progK = makeProgram(kDef + VS_K, kDef + FS_K);
+const cornerBuf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, cornerBuf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+const UK = {};
+for (const n of ['uR', 'uT', 'uF', 'uAsp', 'uCamW', 'uCamY', 'uBloom', 'uAge', 'uBurst', 'uViewH', 'uMaxPS', 'uPan', 'uTex', 'uViewPx', 'uHeart', 'uRise', 'uCY']) {
+  UK[n] = gl.getUniformLocation(progK, n);
+}
+const MAX_PS = (gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) || [1, 64])[1];
 gl.useProgram(prog);
 
 const loc = {};
 for (const n of ['aPos', 'aCol', 'aVec', 'aSF']) loc[n] = gl.getAttribLocation(prog, n);
 const U = {};
-for (const n of ['uR', 'uT', 'uF', 'uAsp', 'uPs', 'uAlpha', 'uBias', 'uHair', 'uCamW', 'uCamY', 'uBloom', 'uDir', 'uMode', 'uAge', 'uBurst']) {
+for (const n of ['uR', 'uT', 'uF', 'uAsp', 'uPs', 'uAlpha', 'uBias', 'uHair', 'uCamW', 'uCamY', 'uBloom', 'uDir', 'uPan']) {
   U[n] = gl.getUniformLocation(prog, n);
 }
 
@@ -2031,7 +2347,7 @@ const FLOWER_META = {
   poppy:     { label: 'Oriental Poppy · Point-Lines', camW: 7.4, camY: 0.26, spanY: 2.8, spanX: 2.6, build: buildPoppyScene },
   whiteroses:{ label: 'White Roses · Point-Lines',    camW: 7.4, camY: 0.2, spanY: 2.15, spanX: 2.2, ps: 1.1, build: buildWhiteRoseScene },
   bouquet:   { label: 'Mixed Bouquet · Point-Lines',  camW: 7.8, camY: 0.28, spanY: 2.95, spanX: 2.75, build: buildBouquetScene },
-  kira:      { label: 'Kira · I Love You',             camW: 7.4, camY: 0.3, spanY: 3.15, spanX: 3.7, spanXNarrow: 2.45, build: buildKiraScene }
+  kira:      { label: KIRA_TEXT.label, camW: 7.4, camY: 0.55, spanY: 3.45, spanX: 4.75, narrow: { camY: 0.05, spanY: 5.6, spanX: 3.25 }, maxZoom: 12, build: buildKiraScene }
 };
 
 const FLOWER_KEYS = Object.keys(FLOWER_META);
@@ -2084,6 +2400,8 @@ function transitionToFlower(key, dir = 1.0) {
   if (key === currentFlower && bloom.phase === 'idle') return;
   bloom.dir = dir;
   bloom.pendingKey = key;
+  zoom.target = Math.min(zoom.target, 2.1);
+  pan.tx = 0; pan.ty = 0;
   // If already mid-close, keep closing; otherwise fold current flower inward first
   if (bloom.phase !== 'closing') {
     bloom.phase = 'closing';
@@ -2108,9 +2426,8 @@ document.getElementById('ui').addEventListener('click', e => {
 // Load initial flower and unfurl on page open
 // Open a specific flower from the URL, e.g. index.html#poppy
 const startKey = FLOWER_META[location.hash.slice(1)] ? location.hash.slice(1) : 'lily';
-applyFlowerGeometry(startKey);
-bloom.phase = 'opening';
-bloom.progress = 0.0;
+function startWith(k) { applyFlowerGeometry(k); bloom.phase = 'opening'; bloom.progress = 0.0; }
+if (startKey === 'kira') kiraFontReady.then(() => startWith('kira')); else startWith(startKey);
 
 // Viewport & Responsive Sizing
 let W, H, DPR;
@@ -2121,14 +2438,47 @@ function resize() {
   cv.width = W * DPR;
   cv.height = H * DPR;
   gl.viewport(0, 0, cv.width, cv.height);
+  // turning a phone between upright and sideways swaps the Kira layout
+  if (currentFlower === 'kira' && B.pts.n && (KIRA === KIRA_LAYOUTS.tall) !== kiraTall()) applyFlowerGeometry('kira');
 }
 addEventListener('resize', resize);
 resize();
 
 // Mouse, Touch Drag & Pinch-to-Zoom Controls
+// Scenes with meta.maxZoom (the Kira scene) zoom toward the cursor / pinch centre and,
+// once zoomed in, a drag pans instead of turning, so the tiny words can be read.
 const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
 const zoom = { cur: 1.0, target: 1.0 };
-let isDragging = false, lastX = 0, lastY = 0, pinchDist = 0;
+const pan = { x: 0, y: 0, tx: 0, ty: 0 };
+let viewBaseF = 1;                       // the frame's base focal factor, set every frame
+let isDragging = false, lastX = 0, lastY = 0, pinchDist = 0, touches = 0;
+
+function maxZoom() {
+  const m = FLOWER_META[currentFlower];
+  if (!m.maxZoom) return 2.1;
+  if (KQ) return m.maxZoom;              // rectangles have no point-size ceiling
+  // keep the 0.06-unit letter blocks under the GPU's largest point size
+  const perZoom = 0.06 * viewBaseF * cv.height * 0.5 / m.camW;
+  return Math.max(2.1, Math.min(m.maxZoom, MAX_PS / Math.max(perZoom, 1e-3)));
+}
+function clampPan() {
+  const m0 = FLOWER_META[currentFlower], m = W / H < 0.8 && m0.narrow ? { ...m0, ...m0.narrow } : m0;
+  pan.tx = clamp(pan.tx, -m.spanX, m.spanX);
+  pan.ty = clamp(pan.ty, -m.spanY, m.spanY);
+}
+function zoomAt(factor, clientX, clientY) {
+  const m = FLOWER_META[currentFlower];
+  const z0 = zoom.target, z1 = clamp(z0 * factor, 0.55, maxZoom());
+  if (m.maxZoom) {
+    const nx = (clientX / W) * 2 - 1, ny = 1 - (clientY / H) * 2, w = m.camW;
+    const k = 1 / (viewBaseF * z0) - 1 / (viewBaseF * z1);
+    pan.tx += nx * (W / H) * w * k;
+    pan.ty += ny * w * k;
+  }
+  zoom.target = z1;
+  if (z1 <= 1.02) { pan.tx = 0; pan.ty = 0; }
+  clampPan();
+}
 
 cv.addEventListener('pointerdown', e => {
   isDragging = true;
@@ -2140,31 +2490,42 @@ addEventListener('pointerup', () => { isDragging = false; });
 let tapX = 0, tapY = 0, tapOn = false;
 cv.addEventListener('pointerdown', e => { tapX = e.clientX; tapY = e.clientY; tapOn = true; });
 addEventListener('pointerup', e => {
-  if (tapOn && currentFlower === 'kira' && Math.hypot(e.clientX - tapX, e.clientY - tapY) < 8) burstPending = true;
+  if (tapOn && touches < 2 && currentFlower === 'kira' && Math.hypot(e.clientX - tapX, e.clientY - tapY) < 8) burstPending = true;
   tapOn = false;
 });
 addEventListener('pointermove', e => {
   if (e.pointerType === 'mouse' && !isDragging) {
     mouse.tx = (e.clientX / W) * 2 - 1;
     mouse.ty = (e.clientY / H) * 2 - 1;
-  } else if (isDragging) {
-    const dx = (e.clientX - lastX) / Math.max(W, 1);
-    const dy = (e.clientY - lastY) / Math.max(H, 1);
+  } else if (isDragging && touches < 2) {
+    const dxPx = e.clientX - lastX, dyPx = e.clientY - lastY;
     lastX = e.clientX;
     lastY = e.clientY;
-    mouse.tx = clamp(mouse.tx + dx * 2.4, -1.4, 1.4);
-    mouse.ty = clamp(mouse.ty + dy * 2.4, -1.4, 1.4);
+    const m = FLOWER_META[currentFlower];
+    if (m.maxZoom && zoom.cur > 1.3) {
+      const F = viewBaseF * zoom.cur;
+      pan.tx -= (dxPx / W) * 2 * (W / H) * m.camW / F;
+      pan.ty += (dyPx / H) * 2 * m.camW / F;
+      clampPan();
+    } else {
+      mouse.tx = clamp(mouse.tx + (dxPx / Math.max(W, 1)) * 2.4, -1.4, 1.4);
+      mouse.ty = clamp(mouse.ty + (dyPx / Math.max(H, 1)) * 2.4, -1.4, 1.4);
+    }
   }
 });
 
+const pinchMid = e => [(e.touches[0].clientX + e.touches[1].clientX) / 2, (e.touches[0].clientY + e.touches[1].clientY) / 2];
 cv.addEventListener('touchstart', e => {
+  touches = e.touches.length;
   if (e.touches.length === 2) {
+    tapOn = false;
     pinchDist = Math.hypot(
       e.touches[0].clientX - e.touches[1].clientX,
       e.touches[0].clientY - e.touches[1].clientY
     );
   }
 }, { passive: true });
+addEventListener('touchend', e => { touches = e.touches.length; }, { passive: true });
 
 cv.addEventListener('touchmove', e => {
   if (e.touches.length === 2) {
@@ -2173,7 +2534,8 @@ cv.addEventListener('touchmove', e => {
       e.touches[0].clientY - e.touches[1].clientY
     );
     if (pinchDist > 0) {
-      zoom.target = clamp(zoom.target * (d / pinchDist), 0.55, 2.10);
+      const [mx, my] = pinchMid(e);
+      zoomAt(d / pinchDist, mx, my);
     }
     pinchDist = d;
   }
@@ -2181,7 +2543,7 @@ cv.addEventListener('touchmove', e => {
 
 addEventListener('wheel', e => {
   e.preventDefault();
-  zoom.target = clamp(zoom.target * Math.exp(-e.deltaY * 0.0012), 0.55, 2.10);
+  zoomAt(Math.exp(-e.deltaY * 0.0012), e.clientX, e.clientY);
 }, { passive: false });
 
 // Keyboard Navigation: Arrow Keys, Number Keys & Space Pause
@@ -2228,9 +2590,13 @@ function frameLoop(now) {
   mouse.x += (mouse.tx - mouse.x) * 0.06;
   mouse.y += (mouse.ty - mouse.y) * 0.06;
   zoom.cur += (zoom.target - zoom.cur) * 0.08;
+  pan.x += (pan.tx - pan.x) * 0.08;
+  pan.y += (pan.ty - pan.y) * 0.08;
 
-  const ay = Math.sin(t * 0.23) * 0.10 + mouse.x * 0.32;
-  const ax = Math.sin(t * 0.17 + 1.0) * 0.04 + mouse.y * 0.18;
+  // sway and hover-turn calm down when zoomed in close, so the view holds still for reading
+  const calm = 1 / Math.max(1, zoom.cur);
+  const ay = (Math.sin(t * 0.23) * 0.10 + mouse.x * 0.32) * calm;
+  const ax = (Math.sin(t * 0.17 + 1.0) * 0.04 + mouse.y * 0.18) * calm;
   const cy = Math.cos(ay), sy = Math.sin(ay);
   const cx = Math.cos(ax), sx = Math.sin(ax);
 
@@ -2242,9 +2608,11 @@ function frameLoop(now) {
 
   const meta = FLOWER_META[currentFlower];
   const asp = cv.width / cv.height;
-  // tall (phone) screens can frame a scene tighter with spanXNarrow
-  const spanX = asp < 0.8 && meta.spanXNarrow ? meta.spanXNarrow : meta.spanX;
-  const baseF = Math.min(meta.camW / meta.spanY, (meta.camW * asp) / spanX);
+  // tall (phone) screens can use their own framing: meta.narrow overrides camY / spanX / spanY
+  const view = asp < 0.8 && meta.narrow ? { ...meta, ...meta.narrow } : meta;
+  const spanX = view.spanX;
+  const baseF = Math.min(view.camW / view.spanY, (view.camW * asp) / spanX);
+  viewBaseF = baseF;
 
   gl.depthMask(true);
   gl.clearColor(0, 0, 0, 1);
@@ -2256,7 +2624,7 @@ function frameLoop(now) {
   gl.uniform1f(U.uT, t);
   gl.uniform1f(U.uAsp, asp);
   gl.uniform1f(U.uCamW, meta.camW);
-  gl.uniform1f(U.uCamY, meta.camY);
+  gl.uniform1f(U.uCamY, view.camY);
   gl.uniform1f(U.uF, baseF * zoom.cur);
   gl.uniform1f(U.uPs, Math.max(1.45, (Math.min(cv.height, cv.width * 1.2) / 900) * 2.25 * Math.sqrt(zoom.cur)) * (meta.ps || 1));
   gl.uniform1f(U.uHair, 1.0 + 0.45 * Math.sin(t * 0.55));
@@ -2264,9 +2632,48 @@ function frameLoop(now) {
   gl.uniform1f(U.uDir, bloom.dir);
   if (kiraRestart) { kiraT0 = t; kiraRestart = false; }
   if (burstPending) { burstT0 = t; burstPending = false; }
-  gl.uniform1f(U.uMode, currentFlower === 'kira' ? 1 : 0);
-  gl.uniform1f(U.uAge, t - kiraT0);
-  gl.uniform1f(U.uBurst, t - burstT0);
+  gl.uniform2f(U.uPan, pan.x, pan.y);
+
+  // The Kira scene: every point is an "я тебя люблю" block, drawn by its own program
+  if (currentFlower === 'kira' && kiraTex) {
+    gl.useProgram(progK);
+    gl.uniformMatrix3fv(UK.uR, false, R);
+    gl.uniform1f(UK.uT, t);
+    gl.uniform1f(UK.uAsp, asp);
+    gl.uniform1f(UK.uCamW, meta.camW);
+    gl.uniform1f(UK.uCamY, view.camY);
+    gl.uniform1f(UK.uF, baseF * zoom.cur);
+    gl.uniform1f(UK.uBloom, bloom.progress);
+    gl.uniform1f(UK.uAge, t - kiraT0);
+    gl.uniform1f(UK.uBurst, t - burstT0);
+    gl.uniform1f(UK.uViewH, cv.height);
+    gl.uniform1f(UK.uMaxPS, MAX_PS);
+    gl.uniform2f(UK.uPan, pan.x, pan.y);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, kiraTex);
+    gl.uniform1i(UK.uTex, 0);
+    gl.uniform2f(UK.uViewPx, cv.width, cv.height);
+    gl.uniform3f(UK.uHeart, KH.sx, KH.sy, KH.oy);
+    gl.uniform2f(UK.uRise, KIRA.rise[0], KIRA.rise[1]);
+    gl.uniform1f(UK.uCY, KIRA.cy);
+    gl.disable(gl.BLEND);
+    gl.depthMask(true);
+    bindBuf(B.pts);
+    if (KQ) {
+      for (let i = 0; i < 4; i++) instExt.vertexAttribDivisorANGLE(i, 1);
+      gl.bindBuffer(gl.ARRAY_BUFFER, cornerBuf);
+      gl.enableVertexAttribArray(4);
+      gl.vertexAttribPointer(4, 2, gl.FLOAT, false, 0, 0);
+      instExt.drawArraysInstancedANGLE(gl.TRIANGLE_STRIP, 0, 4, B.pts.n);
+      for (let i = 0; i < 4; i++) instExt.vertexAttribDivisorANGLE(i, 0);
+      gl.disableVertexAttribArray(4);
+    } else {
+      gl.drawArrays(gl.POINTS, 0, B.pts.n);
+    }
+    gl.useProgram(prog);
+    requestAnimationFrame(frameLoop);
+    return;
+  }
 
   // 1. Opaque point-cloud pass
   gl.disable(gl.BLEND);
