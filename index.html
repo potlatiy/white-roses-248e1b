@@ -1660,14 +1660,16 @@ const kiraFontReady = (document.fonts && document.fonts.load)
 const KIRA_SPLIT = KIRA_LANG === 'en' ? ['I Love', 'You'] : ['Я тебя', 'люблю'];
 const KIRA_LAYOUTS = {
   wide: {
-    cw: 2400, ch: 1300, scale: 0.0026, cy: 0.2, hx: 4.2, rise: [-4.6, 3.4],
+    cw: 2400, ch: 1300, scale: 0.0026, cy: 0.2, hx: 4.2, rise: [-4.6, 3.4], blockS: 0.06, roseScale: 1,
     lines: [[KIRA_TEXT.name, 480, 380], [KIRA_TEXT.line, 330, 930]],
-    heart: { sx: 0.27, sy: 0.21, oy: -0.05 }
+    heart: { sx: 0.27, sy: 0.21, oy: -0.05, k: 3 }
   },
+  // phones: text as big as possible without touching the wreath (found by a fit search):
+  // tighter lines and a fuller heart (k = 2 rounds out the lower half of the curve)
   tall: {
-    cw: 1800, ch: 1700, scale: 0.0024, cy: 0.2, hx: 3.0, rise: [-6.4, 6.2],
-    lines: [[KIRA_TEXT.name, 470, 300], [KIRA_SPLIT[0], 360, 830], [KIRA_SPLIT[1], 360, 1300]],
-    heart: { sx: 0.18, sy: 0.36, oy: 0.9 }
+    cw: 1800, ch: 1700, scale: 0.0038, cy: 0.1, hx: 3.4, rise: [-7.8, 7.4], blockS: 0.072, roseScale: 0.88,
+    lines: [[KIRA_TEXT.name, 480, 300], [KIRA_SPLIT[0], 370, 770], [KIRA_SPLIT[1], 370, 1170]],
+    heart: { sx: 0.21, sy: 0.43, oy: 0.9, k: 2 }
   }
 };
 const kiraTall = () => innerWidth / innerHeight < 0.8;
@@ -1676,7 +1678,7 @@ let KIRA = KIRA_LAYOUTS.wide;
 let KH = { ...KIRA.heart, oz: -0.38 };
 const heartXY = (u, k = 1) => {
   const a = u * TAU, sa = Math.sin(a);
-  return [16 * sa * sa * sa * KH.sx * k,
+  return [16 * Math.sign(sa) * Math.pow(Math.abs(sa), KH.k) * KH.sx * k,
     (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * KH.sy * k + KH.oy];
 };
 // The block texture: the phrase fills a 1024 x 128 strip; a block of world size S
@@ -1873,7 +1875,7 @@ function buildKiraScene() {
 
   // 1. Letters: rows of blocks filling the puffed-up strokes
   {
-    const S = 0.06, rowPitch = blockRowH(S) * 1.12, pitch = blockPitch(S);
+    const S = KIRA.blockS, rowPitch = blockRowH(S) * 1.12, pitch = blockPitch(S);
     const rowPx = rowPitch / scale, pitchPx = pitch / scale;
     for (let py = rowPx * 0.5; py < ch - 1; py += rowPx) {
       const yy = py | 0;
@@ -1913,11 +1915,11 @@ function buildKiraScene() {
       const a = heartXY(u - 0.001), b = heartXY(u + 0.001), tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty) || 1;
       return [-ty / l, tx / l];          // outward: the curve runs clockwise (top, right, bottom, left)
     };
-    const spacing = 0.6, nR = Math.round(total / spacing);
+    const spacing = 0.6 * KIRA.roseScale, nR = Math.round(total / spacing);
     const Sr = 0.03 / Math.sqrt(DETAIL);
     for (let r = 0; r < nR; r++) {
       const u = uAt(((r + 0.5) / nR) * total), [x, y] = heartXY(u), [ox, oy] = normalAt(u);
-      const L = rnd(0.25, 0.32) * (r % 3 === 1 ? 0.85 : 1), wob = rnd(-0.06, 0.06);
+      const L = rnd(0.25, 0.32) * (r % 3 === 1 ? 0.85 : 1) * KIRA.roseScale, wob = rnd(-0.06, 0.06);
       const c = [x + ox * wob, y + oy * wob, KH.oz + rnd(-0.05, 0.05)];
       addBlockRose(c, norm([ox * 0.38, oy * 0.38, 1]), L, u, Sr * (L / 0.28));
       // two leaves fanning outward in the gap after this rose
@@ -2098,7 +2100,7 @@ attribute vec2 aSF;
 uniform mat3 uR;
 uniform float uT, uF, uAsp, uCamW, uCamY, uBloom, uAge, uBurst, uViewH, uMaxPS, uCY;
 uniform vec2 uPan, uRise;
-uniform vec3 uHeart;   // the wreath heart: x scale, y scale, y offset (KH in JS)
+uniform vec4 uHeart;   // the wreath heart: x scale, y scale, y offset, sine exponent (KH in JS)
 varying vec3 vCol;
 varying float vAng, vPS;
 #ifdef QUAD
@@ -2130,10 +2132,16 @@ vec3 kiraHue(float k, float t) {
   vec3 c = mix(pink, purple, 0.5 + 0.5 * sin(k - t * 1.6));
   return mix(c, magenta, 0.35 * (0.5 + 0.5 * sin(k * 1.7 + t * 0.9)));
 }
+// white and silver, drifting along the words
+vec3 silverHue(float k, float t) {
+  vec3 white = vec3(1.0), silver = vec3(0.70, 0.74, 0.80), pearl = vec3(0.93, 0.91, 0.96);
+  vec3 c = mix(white, silver, 0.5 + 0.5 * sin(k - t * 1.6));
+  return mix(c, pearl, 0.3 * (0.5 + 0.5 * sin(k * 1.7 + t * 0.9)));
+}
 // same heart as heartXY() in JS
 vec3 heartPath(float u) {
   float a = u * 6.2831853, sa = sin(a);
-  return vec3(16.0 * sa * sa * sa * uHeart.x,
+  return vec3(16.0 * sign(sa) * pow(abs(sa), uHeart.w) * uHeart.x,
               (13.0 * cos(a) - 5.0 * cos(2.0 * a) - 2.0 * cos(3.0 * a) - cos(4.0 * a)) * uHeart.y + uHeart.z,
               -0.38);
 }
@@ -2157,7 +2165,7 @@ void main() {
     float order = 1.0 - abs(u * 2.0 - 1.0);
     float drawn = smoothstep(order, order + 0.05, uAge * 0.3 - 0.45);
     float chase = pow(fract(u * 5.0 - t * 0.16), 6.0);
-    col = kiraHue(u * 9.0, t) * (0.35 + 0.9 * chase) + vec3(1.0, 0.85, 1.0) * chase * chase * 0.45;
+    col = silverHue(u * 9.0, t) * (0.38 + 0.75 * chase) + vec3(chase * chase * 0.4);
     col *= drawn;
     sizeMul = drawn * (1.0 + 0.25 * chase);
     p += normalize(hash3(s * 3.1) + 1e-4) * leave * 3.0;
@@ -2216,12 +2224,16 @@ void main() {
     float ring = exp(-dd * dd) * (1.0 - age / 5.5);
     p.z += 0.32 * ring;
     ang = (1.0 - e) * (fract(s * 17.3) - 0.5) * 12.0 + burst * (fract(s * 9.1) - 0.5) * 6.0;
-    col = kiraHue(p.x * 1.3 + p.y * 0.9, t) * aCol.x;
-    col *= 1.0 + 0.25 * beat;
-    col += vec3(1.0, 0.85, 1.0) * ring * 0.45;
+    // metallic: stronger light/shade contrast across the puffy strokes plus a sheen band sweeping over
+    float lit = clamp((aCol.x - 0.5) / 0.55, 0.0, 1.0);
+    col = silverHue(p.x * 1.3 + p.y * 0.9, t) * (0.42 + 0.68 * lit);
+    float sb = (p.x * 0.55 + p.y * 0.35 - (mod(t * 0.9, 9.0) - 4.5)) / 0.35;
+    col += vec3(0.5) * exp(-sb * sb) * (0.4 + 0.6 * lit);
+    col *= 1.0 + 0.15 * beat;
+    col += vec3(ring * 0.35);
     float tw = step(fract(s * 53.7), 0.12) * pow(max(0.0, sin(t * 1.9 + s * 917.0)), 300.0);
-    col = mix(col, vec3(1.0, 0.82, 0.96), tw * 0.8);
-    col = mix(col, vec3(1.0, 0.75, 0.95), (1.0 - e) * 0.5);
+    col = mix(col, vec3(1.0), tw * 0.8);
+    col = mix(col, vec3(0.95, 0.96, 1.0), (1.0 - e) * 0.5);
     sizeMul = 1.0 + 0.5 * tw + (1.0 - e) * 0.4;
   }
 
@@ -2347,7 +2359,7 @@ const FLOWER_META = {
   poppy:     { label: 'Oriental Poppy · Point-Lines', camW: 7.4, camY: 0.26, spanY: 2.8, spanX: 2.6, build: buildPoppyScene },
   whiteroses:{ label: 'White Roses · Point-Lines',    camW: 7.4, camY: 0.2, spanY: 2.15, spanX: 2.2, ps: 1.1, build: buildWhiteRoseScene },
   bouquet:   { label: 'Mixed Bouquet · Point-Lines',  camW: 7.8, camY: 0.28, spanY: 2.95, spanX: 2.75, build: buildBouquetScene },
-  kira:      { label: KIRA_TEXT.label, camW: 7.4, camY: 0.55, spanY: 3.45, spanX: 4.75, narrow: { camY: 0.05, spanY: 5.6, spanX: 3.25 }, maxZoom: 12, build: buildKiraScene }
+  kira:      { label: KIRA_TEXT.label, camW: 7.4, camY: 0.55, spanY: 3.45, spanX: 4.75, narrow: { camY: 0.6, spanY: 7.2, spanX: 3.72 }, maxZoom: 12, build: buildKiraScene }
 };
 
 const FLOWER_KEYS = Object.keys(FLOWER_META);
@@ -2653,7 +2665,7 @@ function frameLoop(now) {
     gl.bindTexture(gl.TEXTURE_2D, kiraTex);
     gl.uniform1i(UK.uTex, 0);
     gl.uniform2f(UK.uViewPx, cv.width, cv.height);
-    gl.uniform3f(UK.uHeart, KH.sx, KH.sy, KH.oy);
+    gl.uniform4f(UK.uHeart, KH.sx, KH.sy, KH.oy, KH.k);
     gl.uniform2f(UK.uRise, KIRA.rise[0], KIRA.rise[1]);
     gl.uniform1f(UK.uCY, KIRA.cy);
     gl.disable(gl.BLEND);
