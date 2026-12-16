@@ -85,10 +85,79 @@
     white-space: nowrap;
     transition: opacity 0.28s ease, transform 0.28s ease;
   }
+
+  /* Greeting-card mode (kira/index.html or ?card): Kira's scene alone, behind a cover */
+  #cover, #hint { display: none; }
+  html[data-card] #ui, html[data-card] #badge { display: none; }
+  html[data-card] #cover {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: radial-gradient(ellipse at 50% 46%, #17151c 0%, #000 68%);
+    cursor: pointer;
+    transition: opacity 0.9s ease, transform 0.9s ease;
+  }
+  #cover.gone { opacity: 0; transform: scale(1.06); pointer-events: none; }
+  #cover:focus { outline: none; }
+  #cover:focus-visible { outline: 1px solid rgba(255, 255, 255, 0.45); outline-offset: -14px; }
+  .silver {
+    background: linear-gradient(100deg, #8d929b 15%, #ffffff 38%, #c3c7cf 52%, #8a8f98 75%, #e9ebef 92%);
+    background-size: 260% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: sheen 3.6s linear infinite;
+  }
+  .cover-heart { font-size: 46px; line-height: 1; animation: sheen 3.6s linear infinite, beat 1.18s ease-in-out infinite; }
+  .cover-title { font-family: 'Lobster', 'Segoe Script', 'Snell Roundhand', cursive; font-size: clamp(52px, 14vw, 96px); line-height: 1.15; padding: 0 0.1em; }
+  .cover-hint {
+    margin-top: 18px;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    animation: breathe 2.4s ease-in-out infinite;
+  }
+  html[data-card] #hint {
+    display: block;
+    position: fixed;
+    left: 50%;
+    bottom: 26px;
+    transform: translateX(-50%);
+    z-index: 10;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    text-align: center;
+    color: rgba(255, 255, 255, 0.66);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+  }
+  html[data-card] #hint.show { opacity: 1; }
+  @keyframes sheen { from { background-position: 130% 0; } to { background-position: -130% 0; } }
+  @keyframes beat { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.16); } 24% { transform: scale(1.02); } 34% { transform: scale(1.1); } 50% { transform: scale(1); } }
+  @keyframes breathe { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.85; } }
+  @media (prefers-reduced-motion: reduce) {
+    .silver, .cover-heart, .cover-hint { animation: none; }
+    #cover { transition: opacity 0.4s ease; }
+    #cover.gone { transform: none; }
+  }
 </style>
 </head>
 <body>
 <div id="badge">Lily &middot; Point-Lines</div>
+<div id="cover" role="button" tabindex="0" aria-label="Открыть открытку">
+  <div class="cover-heart silver" aria-hidden="true">&hearts;</div>
+  <div class="cover-title silver" id="cover-title">Для Киры</div>
+  <div class="cover-hint" id="cover-hint">коснись, чтобы открыть</div>
+</div>
+<div id="hint" aria-live="polite"></div>
 <canvas id="gl"></canvas>
 <nav id="ui" aria-label="Flower selector">
   <button class="pill active" data-flower="lily">Lily</button>
@@ -1644,8 +1713,12 @@ function buildWhiteRoseScene() {
 // ============================================================================
 const KIRA_LANG = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'ru';
 const KIRA_TEXT = KIRA_LANG === 'en'
-  ? { name: 'Kira', line: 'I Love You', block: 'I love you', label: 'Kira · I Love You', button: 'For Kira ♥' }
-  : { name: 'Кира', line: 'Я тебя люблю', block: 'я тебя люблю', label: 'Кира · Я тебя люблю', button: 'Для Киры ♥' };
+  ? { name: 'Kira', line: 'I Love You', block: 'I love you', label: 'Kira · I Love You', button: 'For Kira ♥',
+      cover: 'For Kira', openLabel: 'Open the card', openTouch: 'tap to open', openClick: 'click to open',
+      readTouch: 'pinch to zoom in: it is all made of words', readClick: 'scroll to zoom in: it is all made of words' }
+  : { name: 'Кира', line: 'Я тебя люблю', block: 'я тебя люблю', label: 'Кира · Я тебя люблю', button: 'Для Киры ♥',
+      cover: 'Для Киры', openLabel: 'Открыть открытку', openTouch: 'коснись, чтобы открыть', openClick: 'нажми, чтобы открыть',
+      readTouch: 'приблизь пальцами: тут всё из слов', readClick: 'прокрути, чтобы приблизить: тут всё из слов' };
 // Lobster (SIL Open Font License, Google Fonts) has Cyrillic; the rest are offline fallbacks.
 const KIRA_FONT = "'Lobster', 'Segoe Script', 'Snell Roundhand', cursive";
 const kiraFontReady = (document.fonts && document.fonts.load)
@@ -2435,10 +2508,46 @@ document.getElementById('ui').addEventListener('click', e => {
   }
 });
 
+// Greeting-card mode: kira/index.html (made by make-card.py) or ?card. Only Kira's scene,
+// no flower menu, built behind a cover; tapping the cover plays it from the start.
+const CARD = document.documentElement.dataset.card === '1' || new URLSearchParams(location.search).has('card');
+if (CARD) document.documentElement.dataset.card = '1';
+let cardOpen = !CARD, hintTimer = 0, hintState = 0;   // hint: 0 waiting, 1 shown, 2 done
+const coverEl = document.getElementById('cover'), hintEl = document.getElementById('hint');
+if (CARD) {
+  const touchFirst = matchMedia('(pointer: coarse)').matches;
+  document.documentElement.lang = KIRA_LANG;
+  document.title = KIRA_TEXT.cover + ' ♥';
+  document.getElementById('cover-title').textContent = KIRA_TEXT.cover;
+  document.getElementById('cover-hint').textContent = touchFirst ? KIRA_TEXT.openTouch : KIRA_TEXT.openClick;
+  coverEl.setAttribute('aria-label', KIRA_TEXT.openLabel);
+  hintEl.textContent = touchFirst ? KIRA_TEXT.readTouch : KIRA_TEXT.readClick;
+  coverEl.addEventListener('click', openCard);
+  coverEl.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCard(); } });
+  coverEl.focus({ preventScroll: true });
+}
+function openCard() {
+  if (cardOpen) return;
+  cardOpen = true;
+  coverEl.classList.add('gone');
+  setTimeout(() => { coverEl.hidden = true; }, 950);
+  kiraFontReady.then(() => {                   // runs after the build below, which was queued first
+    bloom.phase = 'opening'; bloom.progress = 0.0; kiraRestart = true;
+  });
+}
+function hideHint() { clearTimeout(hintTimer); hintEl.classList.remove('show'); hintState = 2; }
+// the zoom hint shows once the words have finished writing (animation time, so slow phones wait too)
+function cardHintTick(age) {
+  if (!CARD || !cardOpen || hintState || bloom.phase === 'held' || age < 7.5) return;
+  hintState = 1;
+  hintEl.classList.add('show');
+  hintTimer = setTimeout(hideHint, 7000);
+}
+
 // Load initial flower and unfurl on page open
 // Open a specific flower from the URL, e.g. index.html#poppy
-const startKey = FLOWER_META[location.hash.slice(1)] ? location.hash.slice(1) : 'lily';
-function startWith(k) { applyFlowerGeometry(k); bloom.phase = 'opening'; bloom.progress = 0.0; }
+const startKey = CARD ? 'kira' : FLOWER_META[location.hash.slice(1)] ? location.hash.slice(1) : 'lily';
+function startWith(k) { applyFlowerGeometry(k); bloom.phase = cardOpen ? 'opening' : 'held'; bloom.progress = 0.0; }
 if (startKey === 'kira') kiraFontReady.then(() => startWith('kira')); else startWith(startKey);
 
 // Viewport & Responsive Sizing
@@ -2479,6 +2588,7 @@ function clampPan() {
   pan.ty = clamp(pan.ty, -m.spanY, m.spanY);
 }
 function zoomAt(factor, clientX, clientY) {
+  if (CARD) hideHint();
   const m = FLOWER_META[currentFlower];
   const z0 = zoom.target, z1 = clamp(z0 * factor, 0.55, maxZoom());
   if (m.maxZoom) {
@@ -2561,6 +2671,7 @@ addEventListener('wheel', e => {
 // Keyboard Navigation: Arrow Keys, Number Keys & Space Pause
 let paused = false, t = 0, last = performance.now();
 addEventListener('keydown', e => {
+  if (CARD && (!cardOpen || e.key !== ' ')) return;   // a card has one scene: only space (pause) works
   if (e.key === ' ') {
     paused = !paused;
     e.preventDefault();
@@ -2643,11 +2754,13 @@ function frameLoop(now) {
   gl.uniform1f(U.uBloom, bloom.progress);
   gl.uniform1f(U.uDir, bloom.dir);
   if (kiraRestart) { kiraT0 = t; kiraRestart = false; }
+  cardHintTick(t - kiraT0);
   if (burstPending) { burstT0 = t; burstPending = false; }
   gl.uniform2f(U.uPan, pan.x, pan.y);
 
   // The Kira scene: every point is an "я тебя люблю" block, drawn by its own program
   if (currentFlower === 'kira' && kiraTex) {
+    if (bloom.phase === 'held') { requestAnimationFrame(frameLoop); return; }   // still behind the card's cover
     gl.useProgram(progK);
     gl.uniformMatrix3fv(UK.uR, false, R);
     gl.uniform1f(UK.uT, t);
